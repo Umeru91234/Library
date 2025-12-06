@@ -1,115 +1,120 @@
-import json
+import streamlit as st
+from streamlit_option_menu import option_menu
 
-# File to store library data
-LIBRARY_FILE = "library.txt"
+st.set_page_config(
+    page_title="My Library",
+    layout="wide",
+)
 
-def load_library():
-    """Load library data from file."""
-    try:
-        with open(LIBRARY_FILE, "r") as file:
-            return json.load(file)
-    except (FileNotFoundError, json.JSONDecodeError):
-        return []
+# ----------------- CUSTOM CSS -----------------
+st.markdown("""
+<style>
+.sidebar-title {
+    font-size: 25px;
+    font-weight: 700;
+    padding: 10px 0;
+}
+.gradient-box {
+    background: linear-gradient(135deg, #7b2ff7, #6454f0, #27a4ff);
+    padding: 40px;
+    border-radius: 20px;
+    color: white;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+}
+input, textarea {
+    border-radius: 10px !important;
+}
+.stButton button {
+    background: linear-gradient(135deg, #6a5af9, #7b2ff7);
+    color: white;
+    border-radius: 8px;
+}
+</style>
+""", unsafe_allow_html=True)
 
-def save_library(library):
-    """Save library data to file."""
-    with open(LIBRARY_FILE, "w") as file:
-        json.dump(library, file, indent=4)
+# ----------------- SIDEBAR -----------------
+with st.sidebar:
+    st.markdown("### 📚 My Library", unsafe_allow_html=True)
 
-def add_book(library):
-    """Add a book to the library."""
-    title = input("Enter the book title: ")
-    author = input("Enter the author: ")
-    publication_year = int(input("Enter the publication year: "))
-    genre = input("Enter the genre: ")
-    read_status = input("Have you read this book? (yes/no): ").strip().lower() == "yes"
-    
-    library.append({
-        "title": title,
-        "author": author,
-        "publication_year": publication_year,
-        "genre": genre,
-        "read_status": read_status
-    })
-    print("Book added successfully!\n")
+    menu = option_menu(
+        "Menu",
+        ["Add Book", "Remove Book", "Search Books", "View All Books", "Statistics"],
+        icons=["plus-circle", "trash", "search", "book", "bar-chart"],
+        menu_icon="magic",
+        default_index=0,
+        styles={
+            "container": {"padding": "0", "background-color": "#111"},
+            "icon": {"font-size": "18px"},
+            "nav-link": {"font-size": "17px", "padding": "12px"},
+            "nav-link-selected": {"background-color": "#6a5af9"},
+        }
+    )
 
-def remove_book(library):
-    """Remove a book by title."""
-    title = input("Enter the title of the book to remove: ")
-    for book in library:
-        if book["title"].lower() == title.lower():
-            library.remove(book)
-            print("Book removed successfully!\n")
-            return
-    print("Book not found.\n")
+# ----------------- DATA STORE -----------------
+if "books" not in st.session_state:
+    st.session_state.books = []
 
-def search_books(library):
-    """Search for books by title or author."""
-    print("Search by:\n1. Title\n2. Author")
-    choice = input("Enter your choice: ")
-    query = input("Enter the search term: ").lower()
-    matches = [book for book in library if query in book["title"].lower() or query in book["author"].lower()]
-    
-    if matches:
-        print("Matching Books:")
-        for i, book in enumerate(matches, 1):
-            print(f"{i}. {book['title']} by {book['author']} ({book['publication_year']}) - {book['genre']} - {'Read' if book['read_status'] else 'Unread'}")
-    else:
-        print("No matching books found.")
-    print()
+# ----------------- PAGES -----------------
 
-def display_books(library):
-    """Display all books in the library."""
-    if not library:
-        print("Your library is empty.\n")
-        return
-    
-    print("Your Library:")
-    for i, book in enumerate(library, 1):
-        print(f"{i}. {book['title']} by {book['author']} ({book['publication_year']}) - {book['genre']} - {'Read' if book['read_status'] else 'Unread'}")
-    print()
+# ⭐ Add Book Page
+# ⭐ Add Book Page
+if menu == "Add Book":
+    st.markdown("## ➕ Add a New Book")
 
-def display_statistics(library):
-    """Display statistics about the library."""
-    total_books = len(library)
-    read_books = sum(1 for book in library if book["read_status"])
-    percentage_read = (read_books / total_books * 100) if total_books else 0
-    
-    print(f"Total books: {total_books}")
-    print(f"Percentage read: {percentage_read:.2f}%\n")
+    title = st.text_input("Book Title")
+    author = st.text_input("Author")
+    year = st.text_input("Year")
 
-def main():
-    """Main function to run the program."""
-    library = load_library()
-    
-    while True:
-        print("Menu")
-        print("1. Add a book")
-        print("2. Remove a book")
-        print("3. Search for a book")
-        print("4. Display all books")
-        print("5. Display statistics")
-        print("6. Exit")
-        
-        choice = input("Enter your choice: ")
-        print()
-        
-        if choice == "1":
-            add_book(library)
-        elif choice == "2":
-            remove_book(library)
-        elif choice == "3":
-            search_books(library)
-        elif choice == "4":
-            display_books(library)
-        elif choice == "5":
-            display_statistics(library)
-        elif choice == "6":
-            save_library(library)
-            print("Library saved to file. Goodbye!")
-            break
+    if st.button("Add Book"):
+        if title and author and year:
+            st.session_state.books.append({
+                "title": title,
+                "author": author,
+                "year": year
+            })
+            st.success("Book added successfully!")
         else:
-            print("Invalid choice. Please try again.\n")
+            st.error("Please fill all fields.")
 
-if __name__ == "__main__":
-    main()
+
+    st.markdown("</div>", unsafe_allow_html=True)
+
+# ⭐ Remove Book
+elif menu == "Remove Book":
+    st.header("🗑 Remove a Book")
+    if st.session_state.books:
+        book_titles = [b["title"] for b in st.session_state.books]
+        choice = st.selectbox("Select Book", book_titles)
+
+        if st.button("Remove"):
+            st.session_state.books = [b for b in st.session_state.books if b["title"] != choice]
+            st.success("Removed!")
+    else:
+        st.info("No books available.")
+
+# ⭐ Search Books
+elif menu == "Search Books":
+    st.header("🔍 Search Books")
+    query = st.text_input("Enter book title to search...")
+
+    if query:
+        results = [b for b in st.session_state.books if query.lower() in b["title"].lower()]
+        st.write(results if results else "No matching books found.")
+
+# ⭐ View All Books
+elif menu == "View All Books":
+    st.header("📘 All Books")
+    if st.session_state.books:
+        st.table(st.session_state.books)
+    else:
+        st.info("No books available.")
+
+# ⭐ Statistics Page
+elif menu == "Statistics":
+    st.header("📊 Library Statistics")
+    
+    total = len(st.session_state.books)
+    st.metric("Total Books", total)
+
+    authors = len(set([b["author"] for b in st.session_state.books]))
+    st.metric("Unique Authors", authors)

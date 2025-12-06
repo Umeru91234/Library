@@ -1,0 +1,9 @@
+[
+    {
+        "title": "Sherlock Holmes",
+        "author": "Enola Holmes",
+        "publication_year": 2006,
+        "genre": "Detective",
+        "read_status": true
+    }
+]
